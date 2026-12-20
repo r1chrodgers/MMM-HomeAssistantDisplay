@@ -26,6 +26,19 @@ module.exports = NodeHelper.create({
 	backoffWSConnection,
 });
 
+// Local change: read the token from a file on the server when it is not in config.js,
+// so it is never sent to the browser or stored in config.js.
+function resolveToken(payload) {
+	if (payload.token) return payload.token;
+	const file = payload.tokenFile || "/opt/magic_mirror/config/ha-token.txt";
+	try {
+		return require("fs").readFileSync(file, "utf8").trim();
+	} catch (e) {
+		console.error("MMM-HomeAssistantDisplay: cannot read token file " + file + ": " + e.message);
+		return "";
+	}
+}
+
 function start() {
 	this.logger = new Logger(this.name);
 	if (config.debuglogging) {
@@ -121,7 +134,7 @@ async function connect(payload) {
 	const connectionConfig = {
 		host: payload.host,
 		port: payload.port,
-		token: payload.token,
+		token: resolveToken(payload),
 		ignoreCert: payload.ignoreCert,
 		useTLS: payload.useTLS,
 	};
@@ -203,7 +216,7 @@ async function reconnectWebsocket(payload) {
 	const connectionConfig = {
 		host: payload.host,
 		port: payload.port,
-		token: payload.token,
+		token: resolveToken(payload),
 		useTLS: payload.useTLS,
 		ignoreCert: payload.ignoreCert
 	};

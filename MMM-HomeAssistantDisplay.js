@@ -170,6 +170,17 @@ Module.register("MMM-HomeAssistantDisplay", {
 					break;
 				case "SECTION_DISPLAY_RENDERED":
 					this.config.sections[payload.section].render = payload.render;
+                                // Local change: optionally pass the rendered rows to other modules (e.g. MMM-Sonos).
+                                if (this.config.notifyId) {
+                                        const tmp = document.createElement("div");
+                                        tmp.innerHTML = payload.render;
+                                        const rooms = {};
+                                        tmp.querySelectorAll(".ha-now-row").forEach((e) => {
+                                                const t = e.textContent.trim();
+                                                if (t) rooms[e.getAttribute("data-room") || ""] = t;
+                                        });
+                                        this.sendNotification(this.config.notifyId, { text: Object.values(rooms).join(" | "), rooms });
+                                }
 					this.updateDom();
 					break;
 				case "HASSWS_DISCONNECTED":
